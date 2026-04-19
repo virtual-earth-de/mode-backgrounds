@@ -1,0 +1,119 @@
+#+title: mode-background
+#+author: Mathias Picker
+
+* mode-background
+
+~mode-background~ gives buffers a subtle, theme-aware background tint based on
+major mode:
+
+- programming modes -> green
+- org/markdown/asciidoc-like text modes -> blue
+- help/info/man modes -> red
+
+The package does *not* replace your theme globally. It uses buffer-local face
+remapping so each buffer can keep its own tinted variant of the current theme
+background.
+
+When the theme changes, the package recalculates the tint for all live buffers.
+That uses Emacs' theme hooks available in Emacs 29 and later.
+
+* Status
+
+This repository is intended to be tested from GitHub first:
+
+- repo: https://github.com/virtual-earth-de/mode-backgrounds
+- package name: ~mode-background~
+- license: BSD 2-Clause
+
+* Installation with straight + use-package
+
+#+begin_src emacs-lisp
+(use-package mode-background
+  :straight (mode-background :type git :host github
+                             :repo "virtual-earth-de/mode-backgrounds")
+  :custom
+  (mode-background-min-saturation 0.18)
+  (mode-background-min-lightness 0.10)
+  (mode-background-max-lightness 0.90)
+  (mode-background-blend 0.35)
+  :config
+  (mode-background-mode 1))
+#+end_src
+
+* Installation without ~use-package~
+
+#+begin_src emacs-lisp
+(straight-use-package
+ '(mode-background :type git :host github
+                   :repo "virtual-earth-de/mode-backgrounds"))
+(require 'mode-background)
+(mode-background-mode 1)
+#+end_src
+
+* Example tuning
+
+For darker themes that still look too blackish:
+
+#+begin_src emacs-lisp
+(setq mode-background-min-lightness 0.14)
+#+end_src
+
+For light themes that still look too whitish:
+
+#+begin_src emacs-lisp
+(setq mode-background-max-lightness 0.84)
+#+end_src
+
+For a stronger tint:
+
+#+begin_src emacs-lisp
+(setq mode-background-blend 0.45)
+#+end_src
+
+* Customization
+
+The most relevant options are:
+
+- ~mode-background-hues~
+- ~mode-background-text-modes~
+- ~mode-background-help-modes~
+- ~mode-background-min-saturation~
+- ~mode-background-min-lightness~
+- ~mode-background-max-lightness~
+- ~mode-background-blend~
+
+Refresh manually after changes with:
+
+#+begin_src emacs-lisp
+(mode-background-refresh)
+#+end_src
+
+* MELPA preparation
+
+A minimal MELPA recipe for this repository would be:
+
+#+begin_src emacs-lisp
+(mode-background
+ :fetcher github
+ :repo "virtual-earth-de/mode-backgrounds")
+#+end_src
+
+The default MELPA file selection should be sufficient because the package's main
+library is ~mode-background.el~ in the repository root. Tests live in ~test/~,
+which MELPA will not package by default.
+
+* Local checks before proposing to MELPA
+
+Because this archive was prepared outside an Emacs runtime, please run these
+checks locally before opening a MELPA PR:
+
+#+begin_src sh
+emacs -Q --batch -L . -l mode-background.el -f batch-byte-compile mode-background.el
+emacs -Q --batch -L . -L test -l test/mode-background-tests.el -f ert-run-tests-batch-and-exit
+#+end_src
+
+Optionally also run ~package-lint~ and ~checkdoc~.
+
+* License
+
+BSD 2-Clause. See [[file:LICENSE][LICENSE]].
