@@ -1,12 +1,21 @@
 EMACS ?= emacs
+PACKAGE := mode-background
+MAIN_EL := $(PACKAGE).el
+TEST_EL := tests/$(PACKAGE)-test.el
+BATCH := $(EMACS) -Q --batch -L . -L tests
 
-.PHONY: test compile clean
+.PHONY: all compile test clean
 
-test:
-	$(EMACS) -Q --batch -L . -L test -l test/mode-background-tests.el -f ert-run-tests-batch-and-exit
+all: compile test
 
 compile:
-	$(EMACS) -Q --batch -L . -l mode-background.el -f batch-byte-compile mode-background.el
+	$(BATCH) -f batch-byte-compile $(MAIN_EL) $(TEST_EL)
+
+test:
+	$(BATCH) \
+		-l $(MAIN_EL) \
+		-l $(TEST_EL) \
+		-f ert-run-tests-batch-and-exit
 
 clean:
-	rm -f *.elc test/*.elc
+	rm -f *.elc tests/*.elc

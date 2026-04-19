@@ -1,3 +1,0 @@
-(mode-background
- :fetcher github
- :repo "virtual-earth-de/mode-backgrounds")

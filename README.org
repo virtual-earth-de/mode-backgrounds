@@ -1,119 +1,126 @@
-#+title: mode-background
-#+author: Mathias Picker
-
 * mode-background
+:PROPERTIES:
+:CUSTOM_ID: mode-background
+:END:
+=mode-background= applies a subtle, buffer-local background tint
+depending on the current major mode, and recomputes that tint when the
+theme changes.
 
-~mode-background~ gives buffers a subtle, theme-aware background tint based on
-major mode:
+It is designed for Emacs 29.1+ and uses:
 
-- programming modes -> green
-- org/markdown/asciidoc-like text modes -> blue
-- help/info/man modes -> red
+- =face-remap-add-relative= for buffer-local background changes
+- =after-change-major-mode-hook= for mode changes
+- =enable-theme-functions= for theme switches
 
-The package does *not* replace your theme globally. It uses buffer-local face
-remapping so each buffer can keep its own tinted variant of the current theme
-background.
+** Features
+:PROPERTIES:
+:CUSTOM_ID: features
+:END:
+- first matching rule wins
+- matching via =derived-mode-p=
+- simple short rule syntax
+- extended rule syntax with per-rule overrides for saturation and
+  lightness
+- global minor mode for clean enable/disable behavior
 
-When the theme changes, the package recalculates the tint for all live buffers.
-That uses Emacs' theme hooks available in Emacs 29 and later.
+** Installation
+:PROPERTIES:
+:CUSTOM_ID: installation
+:END:
+Place =mode-background.el= on your =load-path=, then:
 
-* Status
-
-This repository is intended to be tested from GitHub first:
-
-- repo: https://github.com/virtual-earth-de/mode-backgrounds
-- package name: ~mode-background~
-- license: BSD 2-Clause
-
-* Installation with straight + use-package
-
-#+begin_src emacs-lisp
-(use-package mode-background
-  :straight (mode-background :type git :host github
-                             :repo "virtual-earth-de/mode-backgrounds")
-  :custom
-  (mode-background-min-saturation 0.18)
-  (mode-background-min-lightness 0.10)
-  (mode-background-max-lightness 0.90)
-  (mode-background-blend 0.35)
-  :config
-  (mode-background-mode 1))
-#+end_src
-
-* Installation without ~use-package~
-
-#+begin_src emacs-lisp
-(straight-use-package
- '(mode-background :type git :host github
-                   :repo "virtual-earth-de/mode-backgrounds"))
+#+begin_src elisp
 (require 'mode-background)
 (mode-background-mode 1)
 #+end_src
 
-* Example tuning
+** Example configuration
+:PROPERTIES:
+:CUSTOM_ID: example-configuration
+:END:
+Short form:
 
-For darker themes that still look too blackish:
-
-#+begin_src emacs-lisp
-(setq mode-background-min-lightness 0.14)
+#+begin_src elisp
+(setq mode-background-rules
+      '(((org-mode markdown-mode gfm-mode adoc-mode asciidoc-mode) . 0.60)
+        ((prog-mode) . 0.33)
+        ((help-mode Info-mode Man-mode) . 0.00)))
 #+end_src
 
-For light themes that still look too whitish:
+Extended form:
 
-#+begin_src emacs-lisp
-(setq mode-background-max-lightness 0.84)
+#+begin_src elisp
+(setq mode-background-rules
+      '(((org-mode markdown-mode gfm-mode adoc-mode asciidoc-mode)
+         :hue 0.60
+         :min-saturation 0.20
+         :min-lightness 0.14
+         :max-lightness 0.88)
+        ((prog-mode)
+         :hue 0.33
+         :saturation 0.24)
+        ((help-mode Info-mode Man-mode)
+         :hue 0.00
+         :lightness 0.22)))
 #+end_src
 
-For a stronger tint:
+** Rule syntax
+:PROPERTIES:
+:CUSTOM_ID: rule-syntax
+:END:
+Each rule is either:
 
-#+begin_src emacs-lisp
-(setq mode-background-blend 0.45)
+#+begin_src elisp
+((MODE1 MODE2 ...) . HUE)
 #+end_src
 
-* Customization
+or:
 
-The most relevant options are:
-
-- ~mode-background-hues~
-- ~mode-background-text-modes~
-- ~mode-background-help-modes~
-- ~mode-background-min-saturation~
-- ~mode-background-min-lightness~
-- ~mode-background-max-lightness~
-- ~mode-background-blend~
-
-Refresh manually after changes with:
-
-#+begin_src emacs-lisp
-(mode-background-refresh)
+#+begin_src elisp
+((MODE1 MODE2 ...)
+ :hue HUE
+ [:saturation SAT]
+ [:min-saturation MIN-SAT]
+ [:lightness LIGHT]
+ [:min-lightness MIN-LIGHT]
+ [:max-lightness MAX-LIGHT])
 #+end_src
 
-* MELPA preparation
+The first matching rule wins. Matching uses =derived-mode-p=, so parent
+modes such as =prog-mode= work as umbrellas for all derived modes.
 
-A minimal MELPA recipe for this repository would be:
-
-#+begin_src emacs-lisp
-(mode-background
- :fetcher github
- :repo "virtual-earth-de/mode-backgrounds")
-#+end_src
-
-The default MELPA file selection should be sufficient because the package's main
-library is ~mode-background.el~ in the repository root. Tests live in ~test/~,
-which MELPA will not package by default.
-
-* Local checks before proposing to MELPA
-
-Because this archive was prepared outside an Emacs runtime, please run these
-checks locally before opening a MELPA PR:
+** Local compilation and tests
+:PROPERTIES:
+:CUSTOM_ID: local-compilation-and-tests
+:END:
+A small =Makefile= is included.
 
 #+begin_src sh
-emacs -Q --batch -L . -l mode-background.el -f batch-byte-compile mode-background.el
-emacs -Q --batch -L . -L test -l test/mode-background-tests.el -f ert-run-tests-batch-and-exit
+make compile
+make test
+make
+make clean
 #+end_src
 
-Optionally also run ~package-lint~ and ~checkdoc~.
+The targets expand to the equivalent batch commands:
 
-* License
+#+begin_src sh
+emacs -Q --batch -L . -L tests -f batch-byte-compile mode-background.el tests/mode-background-test.el
+emacs -Q --batch -L . -L tests -l mode-background.el -l tests/mode-background-test.el -f ert-run-tests-batch-and-exit
+#+end_src
 
-BSD 2-Clause. See [[file:LICENSE][LICENSE]].
+** MELPA recipe
+:PROPERTIES:
+:CUSTOM_ID: melpa-recipe
+:END:
+A template MELPA recipe is included at =recipes/mode-background=. Before
+submitting to MELPA, replace the placeholder repository name with your
+real GitHub repository path.
+
+** Notes
+:PROPERTIES:
+:CUSTOM_ID: notes
+:END:
+This archive was prepared in an environment without an installed Emacs
+binary, so the included tests were written but could not be executed
+in-container.
